@@ -1,0 +1,28 @@
+# Supabase pauses Free-plan projects after about a week without activity.
+# This reads one row from the database every 3 days so it stays awake.
+# Uses only the publishable key, which is already public in js/config.js.
+# Remove this file once the project is on Supabase Pro.
+
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '0 1 */3 * *' # 09:00 HKT, every 3 days
+  workflow_dispatch: {}    # "Run workflow" button for a manual test
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read one course from the database
+        env:
+          SUPABASE_URL: https://nbbkgqzrlngrxiwqqfzu.supabase.co
+          SUPABASE_KEY: sb_publishable_7Fn2XKQbfp3ylFkTzlySNg_KfA2023h
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 10 \
+            -H "apikey: $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/courses?select=id&limit=1"
+          echo
