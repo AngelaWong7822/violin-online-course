@@ -108,6 +108,13 @@ function pricing(c) {
       <div class="text-[13px] text-[#CFC4B0]">${PAYMENT_METHODS}</div>
     </div>
     ${after}
+  </section>
+  <section class="container-page pt-6">
+    <a href="shop.html?cat=violin" class="card flex items-center gap-4 p-5 text-ink no-underline hover:bg-sand/50">
+      <span class="text-3xl" aria-hidden="true">🎻</span>
+      <span class="flex-1"><span class="block font-bold">未有小提琴？</span><span class="text-[15px] text-muted">樂器商店有 Tom sir 挑選的入門小提琴套裝，附尺寸建議。</span></span>
+      <span class="font-medium text-gold-deep">選購 ›</span>
+    </a>
   </section>`;
 }
 

@@ -179,6 +179,7 @@ function render() {
       <aside class="card h-fit p-3 lg:sticky lg:top-6">
         <h2 class="px-3 pb-2 pt-1 text-sm font-bold text-muted">課程內容</h2>
         <ol id="lesson-list" class="flex flex-col gap-0.5"></ol>
+        <a href="shop.html?cat=violin" class="mx-3 mb-1 mt-3 block border-t border-sand pt-3 text-sm no-underline">🎻 未有小提琴？選購入門套裝 ›</a>
       </aside>
     </div>`;
   refreshProgress();

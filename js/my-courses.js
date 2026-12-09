@@ -1,9 +1,10 @@
 // "My courses": enrolled courses plus courses available as a free trial.
-import { mountLayout, esc } from './layout.js';
+import { mountLayout, esc, formatHKD } from './layout.js';
 import { getClient } from './supabase.js';
 import { requireProfile, supabaseConfigured, authErrorMessage } from './auth.js';
 import { listCourses } from './data.js';
 import { loadProgress, countCompleted, resumeLesson, progressBar } from './progress.js';
+import { STATUS_LABELS } from './shop-data.js';
 
 mountLayout();
 const root = document.getElementById('page-root');
@@ -73,6 +74,33 @@ function trialCard(c) {
     </article>`;
 }
 
+async function loadOrders() {
+  const sb = await getClient();
+  const { data: { session } } = await sb.auth.getSession();
+  const { data, error } = await sb
+    .from('orders')
+    .select('id, order_no, product_name, variant_label, quantity, amount_hkd, fulfilment, status, paid_at, stripe_checkout_session_id')
+    .eq('user_id', session.user.id)
+    .order('paid_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+function orderRow(o) {
+  const tone = { paid: 'bg-[#FFF5D6] text-[#6B5320]', ready: 'bg-[#E3F0E3] text-[#2F5D3A]', shipped: 'bg-[#E3F0E3] text-[#2F5D3A]' }[o.status] || 'bg-[#EFE9DC] text-[#4A4136]';
+  return `
+    <article class="card flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <div class="text-sm text-muted">訂單 #${o.order_no} · ${formatDate(o.paid_at)}</div>
+        <div class="mt-1 font-medium">${esc(o.product_name)}（${esc(o.variant_label)}）× ${o.quantity}</div>
+      </div>
+      <div class="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
+        <span class="tag ${tone}">${esc(STATUS_LABELS[o.status] || o.status)}</span>
+        <span class="text-sm font-bold">${formatHKD(o.amount_hkd)}</span>
+      </div>
+    </article>`;
+}
+
 async function init() {
   if (!supabaseConfigured()) {
     root.innerHTML = '<div class="alert alert-info">登入功能尚未設定。</div>';
@@ -80,7 +108,8 @@ async function init() {
   }
   const { profile } = await requireProfile();
   const paidSession = new URLSearchParams(location.search).get('paid'); // Stripe session id
-  if (paidSession) history.replaceState(null, '', location.pathname);
+  const orderSession = new URLSearchParams(location.search).get('order'); // shop order
+  if (paidSession || orderSession) history.replaceState(null, '', location.pathname + location.hash);
   try {
     let enrollments = await loadEnrollments();
     // Stripe's confirmation can arrive a few seconds after the redirect: wait for it.
@@ -90,9 +119,20 @@ async function init() {
       await new Promise((r) => setTimeout(r, 2000));
       enrollments = await loadEnrollments();
     }
+    let orders = await loadOrders().catch((err) => { console.error('orders', err); return []; });
+    const orderIn = () => orders.some((o) => o.stripe_checkout_session_id === orderSession);
+    for (let i = 0; orderSession && !orderIn() && i < 8; i += 1) {
+      root.innerHTML = '<div class="alert alert-info">已收到付款，正在建立訂單，請稍候…</div>';
+      await new Promise((r) => setTimeout(r, 2000));
+      orders = await loadOrders().catch(() => orders);
+    }
     const courses = await listCourses();
     progress = await loadProgress().catch((err) => { console.error('progress', err); return {}; });
-    const banner = !paidSession ? ''
+    const orderBanner = !orderSession ? ''
+      : orderIn()
+        ? '<div class="alert alert-ok mt-6">付款成功，已收到閣下的訂單。我們會盡快透過 WhatsApp 與閣下聯絡安排交收。</div>'
+        : '<div class="alert alert-info mt-6">已收到閣下的付款，訂單需時建立，請於數分鐘後重新整理此頁。如仍未顯示，請與我們聯絡。</div>';
+    const banner = !paidSession ? orderBanner
       : opened()
         ? '<div class="alert alert-ok mt-6">付款成功，課程已開通。</div>'
         : '<div class="alert alert-info mt-6">已收到閣下的付款，課程開通需時，請於數分鐘後重新整理此頁。如仍未顯示，請與我們聯絡。</div>';
@@ -115,7 +155,14 @@ async function init() {
       <section class="mt-12" aria-labelledby="trial-title">
         <h2 id="trial-title" class="mb-4 font-serif text-xl font-bold">免費試看</h2>
         <div class="space-y-4">${trials.map(trialCard).join('')}</div>
+      </section>` : ''}
+
+      ${orders.length ? `
+      <section id="orders" class="mt-12 scroll-mt-6" aria-labelledby="orders-title">
+        <h2 id="orders-title" class="mb-4 font-serif text-xl font-bold">我的訂單</h2>
+        <div class="space-y-3">${orders.map(orderRow).join('')}</div>
       </section>` : ''}`;
+    if (location.hash === '#orders') document.getElementById('orders')?.scrollIntoView();
   } catch (err) {
     root.innerHTML = `<div class="alert alert-error">未能載入課程：${esc(authErrorMessage(err))}</div>`;
   }
