@@ -1,6 +1,11 @@
 // Home page: course catalogue.
 import { listCourses, usingDemoData } from './data.js';
 import { mountLayout, applyConfigLinks, esc, formatHKD, showError } from './layout.js';
+import { getSession } from './auth.js';
+import { getClient } from './supabase.js';
+import { loadProgress, resumeLesson } from './progress.js';
+
+let owned = {}; // { [courseId]: { next, started } } for courses the member has paid for
 
 function cover(course) {
   if (course.cover_url) {
@@ -17,13 +22,18 @@ function courseCard(course) {
   const published = course.status === 'published';
   const tags = [
     `<span class="tag bg-cream text-[#6B5320]">${esc(course.audience_label)}</span>`,
-    published && course.free_lessons > 0
+    owned[course.id] ? '<span class="tag bg-[#E3F0E3] text-[#2F5D3A]">已報讀</span>' : '',
+    published && course.free_lessons > 0 && !owned[course.id]
       ? `<span class="tag bg-[#E3F0E3] text-[#2F5D3A]">首 ${course.free_lessons} 堂免費</span>`
       : '',
     !published ? '<span class="tag bg-[#EFE9DC] text-[#4A4136]">即將推出</span>' : '',
   ].join('');
 
-  const footer = published
+  const mine = owned[course.id];
+  const footer = mine
+    ? `<a href="course.html?c=${encodeURIComponent(course.slug)}" class="text-[15px] font-medium">課程介紹</a>
+       <a href="lesson.html?c=${encodeURIComponent(course.slug)}&l=${mine.next}" class="btn-primary px-6 py-3 text-[15px]">${mine.started ? '繼續上課' : '開始上課'}</a>`
+    : published
     ? `<div class="text-lg font-bold">${course.price_hkd != null ? formatHKD(course.price_hkd) : ''}</div>
        <a href="course.html?c=${encodeURIComponent(course.slug)}" class="btn-primary px-6 py-3 text-[15px]">了解課程</a>`
     : `<div class="text-[15px] font-medium text-muted">敬請期待</div>
@@ -41,12 +51,34 @@ function courseCard(course) {
     </article>`;
 }
 
+/** Courses the logged-in member has an active enrollment for. */
+async function loadOwned() {
+  if (!(await getSession())) return {};
+  const sb = await getClient();
+  const { data, error } = await sb
+    .from('enrollments')
+    .select('course_id, courses(lessons(number))')
+    .eq('status', 'active')
+    .gt('expires_at', new Date().toISOString());
+  if (error) throw error;
+  if (!data.length) return {};
+  const progress = await loadProgress().catch(() => ({}));
+  const result = {};
+  for (const e of data) {
+    const numbers = (e.courses?.lessons || []).map((l) => l.number).sort((a, b) => a - b);
+    const mine = progress[e.course_id] || {};
+    result[e.course_id] = { next: resumeLesson(mine, numbers), started: Object.keys(mine).length > 0 };
+  }
+  return result;
+}
+
 async function main() {
   mountLayout();
   applyConfigLinks();
   const list = document.getElementById('course-list');
   try {
     const courses = await listCourses();
+    if (!usingDemoData()) owned = await loadOwned().catch((err) => { console.error(err); return {}; });
     if (usingDemoData()) console.info('[violin-online-course] 使用示範資料（未設定 Supabase）');
     list.innerHTML =
       courses.map(courseCard).join('') +

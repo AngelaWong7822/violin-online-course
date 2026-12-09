@@ -33,6 +33,15 @@ function looksLoggedIn() {
   }
 }
 
+/** E-mail of the saved session (shown when hovering the account icon). */
+function savedEmail() {
+  try {
+    return JSON.parse(localStorage.getItem(sessionStorageKey()) || 'null')?.user?.email || '';
+  } catch {
+    return '';
+  }
+}
+
 const accountIcon = '<svg class="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
 function accountLinks() {
@@ -40,9 +49,15 @@ function accountLinks() {
     const next = encodeURIComponent((location.pathname.split('/').pop() || 'index.html') + location.search);
     return `<a href="login.html?next=${next}" class="btn-outline">登入</a>`;
   }
+  const email = savedEmail();
   return `
         <a href="my-courses.html" class="btn-outline">我的課程</a>
-        <a href="account.html" class="-ml-3 flex h-10 w-10 items-center justify-center rounded-full text-ink no-underline hover:bg-cream/60" aria-label="我的帳戶" title="我的帳戶">${accountIcon}</a>`;
+        <a href="account.html" class="group relative -ml-3 flex h-10 w-10 items-center justify-center rounded-full text-ink no-underline hover:bg-cream/60 focus-visible:bg-cream/60" aria-label="我的帳戶${email ? `（${esc(email)}）` : ''}">
+          ${accountIcon}
+          ${email ? `<span class="pointer-events-none absolute right-0 top-full z-40 mt-2 hidden whitespace-nowrap rounded-xl border border-line bg-white px-3.5 py-2.5 text-left text-[13px] leading-5 text-muted shadow-lg group-hover:block group-focus-visible:block">
+            已登入帳戶<br><span class="font-medium text-ink">${esc(email)}</span>
+          </span>` : ''}
+        </a>`;
 }
 
 function header() {

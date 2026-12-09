@@ -2,6 +2,7 @@
 import { getCourse } from './data.js';
 import { mountLayout, applyConfigLinks, esc, formatHKD, icons, showError, toast } from './layout.js';
 import { myEnrollment, startCheckout } from './checkout.js';
+import { loadProgress, resumeLesson, countCompleted, progressBar } from './progress.js';
 
 const PAYMENT_METHODS = '信用卡 · Apple Pay · Google Pay · Alipay · WeChat Pay';
 
@@ -22,7 +23,7 @@ function hero(c) {
         <div class="text-sm font-medium tracking-[0.08em] text-[#6B5320]">${esc(c.audience_label)}</div>
         <h1 class="font-serif text-[34px] font-bold leading-tight sm:text-5xl">${esc(c.title)}</h1>
         <p class="max-w-[32em] text-base leading-8 text-[#4A4136] sm:text-lg">${esc(c.intro || c.summary)}</p>
-        <div class="mt-1 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">${cta}</div>
+        <div id="hero-cta" class="mt-1 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">${cta}</div>
       </div>
       ${published ? `
       <div class="flex aspect-video min-w-0 flex-[1_1_26rem] flex-col items-center justify-center gap-3 rounded-2xl bg-ink">
@@ -63,7 +64,7 @@ function outline(c) {
           <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream font-serif font-bold text-[#6B5320]">${l.number}</span>
           <h3 class="text-base font-bold">第 ${l.number} 堂 · ${esc(l.title)}</h3>
         </div>
-        ${free ? '<span class="tag self-start bg-[#E3F0E3] text-[#2F5D3A]">免費試看</span>' : ''}
+        ${free ? '<span data-free-tag class="tag self-start bg-[#E3F0E3] text-[#2F5D3A]">免費試看</span>' : ''}
         <ul class="flex flex-col gap-1.5">${points}</ul>
       </article>`;
   }).join('');
@@ -91,7 +92,7 @@ function pricing(c) {
     : '';
   return `
   <section id="price" class="container-page flex flex-wrap gap-6 pt-14 sm:pt-20">
-    <div class="flex min-w-0 flex-[1_1_22rem] flex-col gap-4 rounded-3xl bg-ink p-7 text-ivory sm:p-9">
+    <div id="price-card" class="flex min-w-0 flex-[1_1_22rem] flex-col gap-4 rounded-3xl bg-ink p-7 text-ivory sm:p-9">
       <div class="text-sm tracking-[0.1em] text-[#E6CF94]">完整課程</div>
       <div class="flex items-baseline gap-2">
         <span class="font-serif text-4xl font-bold sm:text-5xl">${formatHKD(c.price_hkd)}</span>
@@ -134,6 +135,34 @@ const formatDate = (iso) => {
   return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`;
 };
 
+/** Owners: swap trial / price wording for "continue" and their progress. */
+async function showEnrolled(course, enrolment) {
+  const mine = await loadProgress(course.id).then((p) => p[course.id] || {}).catch(() => ({}));
+  const numbers = course.lessons.map((l) => l.number);
+  const next = resumeLesson(mine, numbers);
+  const started = Object.keys(mine).length > 0;
+  const label = started ? `繼續上課 · 第 ${next} 堂` : '開始上課';
+  const href = `lesson.html?c=${encodeURIComponent(course.slug)}&l=${next}`;
+
+  const hero = document.getElementById('hero-cta');
+  if (hero) {
+    hero.innerHTML = `
+      <a href="${href}" class="btn-primary w-full sm:w-auto">${label}</a>
+      <a href="#outline" class="text-center text-[15px] font-medium">查看課程大綱</a>`;
+  }
+  document.querySelectorAll('[data-free-tag]').forEach((el) => el.remove());
+
+  const card = document.getElementById('price-card');
+  if (card) {
+    card.innerHTML = `
+      <div class="flex items-center gap-2 text-sm tracking-[0.1em] text-[#E6CF94]">${icons.check}已報讀</div>
+      <div class="font-serif text-2xl font-bold sm:text-3xl">${esc(course.title)}</div>
+      <div class="text-[15px] text-[#EFE7D6]">觀看期至 ${formatDate(enrolment.expires_at)}</div>
+      <div class="rounded-xl bg-ivory/95 px-4 py-3 text-ink">${progressBar(countCompleted(mine, numbers), numbers.length)}</div>
+      <a href="${href}" class="btn-primary mt-2 self-stretch sm:self-start">${label}</a>`;
+  }
+}
+
 /** Enrol button: show "already enrolled" for owners, otherwise go to Stripe. */
 async function setUpEnrol(course) {
   const box = document.getElementById('enroll-box');
@@ -146,9 +175,7 @@ async function setUpEnrol(course) {
     console.error(err);
   }
   if (enrolment) {
-    box.innerHTML = `
-      <a href="lesson.html?c=${encodeURIComponent(course.slug)}&l=1" class="btn-primary self-stretch sm:self-start">已報讀 · 進入課程</a>
-      <span class="text-[14px] text-[#E6CF94]">觀看期至 ${formatDate(enrolment.expires_at)}</span>`;
+    showEnrolled(course, enrolment);
     return;
   }
 

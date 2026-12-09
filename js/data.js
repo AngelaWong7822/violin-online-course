@@ -34,7 +34,7 @@ export async function getCourse(slug) {
   const sb = await client();
   const { data, error } = await sb
     .from('courses')
-    .select('*, lessons(number, title, points)')
+    .select('*, lessons(id, number, title, points)')
     .eq('slug', slug)
     .in('status', VISIBLE)
     .maybeSingle();

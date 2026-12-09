@@ -3,6 +3,7 @@ import { mountLayout, esc } from './layout.js';
 import { getClient } from './supabase.js';
 import { requireProfile, supabaseConfigured, authErrorMessage } from './auth.js';
 import { listCourses } from './data.js';
+import { loadProgress, countCompleted, resumeLesson, progressBar } from './progress.js';
 
 mountLayout();
 const root = document.getElementById('page-root');
@@ -16,16 +17,24 @@ async function loadEnrollments() {
   const sb = await getClient();
   const { data, error } = await sb
     .from('enrollments')
-    .select('id, status, starts_at, expires_at, stripe_checkout_session_id, courses(id, slug, title, audience_label)')
+    .select('id, status, starts_at, expires_at, stripe_checkout_session_id, courses(id, slug, title, audience_label, lessons(number))')
     .eq('status', 'active')
     .order('expires_at', { ascending: false });
   if (error) throw error;
   return data.filter((e) => e.courses);
 }
 
+let progress = {}; // { [courseId]: { [lessonNumber]: {...} } }
+const lessonUrl = (slug, n) => `lesson.html?c=${encodeURIComponent(slug)}&l=${n}`;
+
 function enrolledCard(e) {
   const expired = new Date(e.expires_at) < new Date();
   const c = e.courses;
+  const numbers = (c.lessons || []).map((l) => l.number).sort((a, b) => a - b);
+  const mine = progress[c.id] || {};
+  const done = countCompleted(mine, numbers);
+  const next = resumeLesson(mine, numbers);
+  const started = Object.keys(mine).length > 0;
   return `
     <article class="card flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
       <div>
@@ -34,14 +43,19 @@ function enrolledCard(e) {
         <p class="mt-2 text-sm ${expired ? 'text-[#8A2E1C]' : 'text-muted'}">
           ${expired ? `觀看期已於 ${formatDate(e.expires_at)} 屆滿` : `觀看期至 ${formatDate(e.expires_at)}`}
         </p>
+        ${numbers.length ? `<div class="mt-3 max-w-sm">${progressBar(done, numbers.length)}</div>` : ''}
       </div>
       ${expired
         ? `<a href="course.html?c=${encodeURIComponent(c.slug)}" class="btn-outline shrink-0">查看課程</a>`
-        : `<a href="lesson.html?c=${encodeURIComponent(c.slug)}&l=1" class="btn-primary shrink-0">進入課程</a>`}
+        : `<a href="${lessonUrl(c.slug, next)}" class="btn-primary shrink-0">${started ? `繼續上課 · 第 ${next} 堂` : '開始上課'}</a>`}
     </article>`;
 }
 
 function trialCard(c) {
+  const mine = progress[c.id] || {};
+  const free = Array.from({ length: c.free_lessons }, (_, i) => i + 1);
+  const started = free.some((n) => mine[n]);
+  const next = resumeLesson(mine, free);
   return `
     <article class="card flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
       <div>
@@ -54,7 +68,7 @@ function trialCard(c) {
       </div>
       <div class="flex shrink-0 gap-2">
         <a href="course.html?c=${encodeURIComponent(c.slug)}" class="btn-outline">課程介紹</a>
-        <a href="lesson.html?c=${encodeURIComponent(c.slug)}&l=1" class="btn-primary px-5 py-2.5 text-sm">免費試看</a>
+        <a href="${lessonUrl(c.slug, next)}" class="btn-primary px-5 py-2.5 text-sm">${started ? '繼續試看' : '免費試看'}</a>
       </div>
     </article>`;
 }
@@ -77,6 +91,7 @@ async function init() {
       enrollments = await loadEnrollments();
     }
     const courses = await listCourses();
+    progress = await loadProgress().catch((err) => { console.error('progress', err); return {}; });
     const banner = !paidSession ? ''
       : opened()
         ? '<div class="alert alert-ok mt-6">付款成功，課程已開通。</div>'
