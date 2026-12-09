@@ -37,7 +37,7 @@ function enrolledCard(e) {
       </div>
       ${expired
         ? `<a href="course.html?c=${encodeURIComponent(c.slug)}" class="btn-outline shrink-0">查看課程</a>`
-        : '<button type="button" class="btn-primary shrink-0" data-soon="上課功能">進入課程</button>'}
+        : `<a href="lesson.html?c=${encodeURIComponent(c.slug)}&l=1" class="btn-primary shrink-0">進入課程</a>`}
     </article>`;
 }
 
@@ -54,7 +54,7 @@ function trialCard(c) {
       </div>
       <div class="flex shrink-0 gap-2">
         <a href="course.html?c=${encodeURIComponent(c.slug)}" class="btn-outline">課程介紹</a>
-        <button type="button" class="btn-primary px-5 py-2.5 text-sm" data-soon="免費試看">免費試看</button>
+        <a href="lesson.html?c=${encodeURIComponent(c.slug)}&l=1" class="btn-primary px-5 py-2.5 text-sm">免費試看</a>
       </div>
     </article>`;
 }

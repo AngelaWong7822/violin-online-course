@@ -10,7 +10,7 @@ const freeRange = (n) => (n === 1 ? '第 1 堂' : `第 1–${n} 堂`);
 function hero(c) {
   const published = c.status === 'published';
   const cta = published
-    ? `<button type="button" class="btn-primary w-full sm:w-auto" data-soon="免費試看">${c.free_lessons > 0 ? `免費試看${freeRange(c.free_lessons)}` : '立即報讀'}</button>
+    ? `<a href="${c.free_lessons > 0 ? `lesson.html?c=${encodeURIComponent(c.slug)}&l=1` : '#price'}" class="btn-primary w-full sm:w-auto">${c.free_lessons > 0 ? `免費試看${freeRange(c.free_lessons)}` : '立即報讀'}</a>
        <a href="#outline" class="text-center text-[15px] font-medium">查看課程大綱</a>`
     : `<span class="tag bg-[#EFE9DC] px-3 py-1 text-sm text-[#4A4136]">即將推出</span>
        <button type="button" class="btn-outline" data-soon="推出通知">推出時通知我</button>`;
@@ -102,7 +102,7 @@ function pricing(c) {
       </ul>
       <div id="enroll-box" class="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
         <button type="button" class="btn-primary self-stretch sm:self-start" data-enroll="${esc(c.slug)}">立即報讀</button>
-        ${c.free_lessons > 0 ? `<button type="button" class="text-[15px] font-medium text-[#E6CF94] underline-offset-4 hover:underline" data-soon="免費試看">先免費試看${freeRange(c.free_lessons)}</button>` : ''}
+        ${c.free_lessons > 0 ? `<a href="lesson.html?c=${encodeURIComponent(c.slug)}&l=1" class="text-[15px] font-medium text-[#E6CF94] no-underline underline-offset-4 hover:underline">先免費試看${freeRange(c.free_lessons)}</a>` : ''}
       </div>
       <div class="text-[13px] text-[#CFC4B0]">${PAYMENT_METHODS}</div>
     </div>
@@ -147,7 +147,7 @@ async function setUpEnrol(course) {
   }
   if (enrolment) {
     box.innerHTML = `
-      <a href="my-courses.html" class="btn-primary self-stretch sm:self-start">已報讀 · 前往我的課程</a>
+      <a href="lesson.html?c=${encodeURIComponent(course.slug)}&l=1" class="btn-primary self-stretch sm:self-start">已報讀 · 進入課程</a>
       <span class="text-[14px] text-[#E6CF94]">觀看期至 ${formatDate(enrolment.expires_at)}</span>`;
     return;
   }
