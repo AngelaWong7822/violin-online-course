@@ -4,6 +4,7 @@ import { mountLayout, applyConfigLinks, esc, formatHKD, showError } from './layo
 import { getSession } from './auth.js';
 import { getClient } from './supabase.js';
 import { loadProgress, resumeLesson } from './progress.js';
+import { setUpNotifyButtons } from './waitlist.js';
 
 let owned = {}; // { [courseId]: { next, started } } for courses the member has paid for
 
@@ -37,7 +38,7 @@ function courseCard(course) {
     ? `<div class="text-lg font-bold">${course.price_hkd != null ? formatHKD(course.price_hkd) : ''}</div>
        <a href="course.html?c=${encodeURIComponent(course.slug)}" class="btn-primary px-6 py-3 text-[15px]">了解課程</a>`
     : `<div class="text-[15px] font-medium text-muted">敬請期待</div>
-       <button type="button" class="btn-outline" data-soon="推出通知">推出時通知我</button>`;
+       <button type="button" class="btn-outline" data-notify data-course="${esc(course.id)}" data-slug="${esc(course.slug)}">推出時通知我</button>`;
 
   return `
     <article class="card flex flex-col overflow-hidden">
@@ -83,6 +84,7 @@ async function main() {
     list.innerHTML =
       courses.map(courseCard).join('') +
       `<div class="flex min-h-[12rem] items-center justify-center rounded-2xl border-[1.5px] border-dashed border-[#CDB27A] p-8 text-center text-[15px] text-muted">更多課程陸續推出</div>`;
+    setUpNotifyButtons(list);
   } catch (err) {
     console.error(err);
     showError(list, '暫時未能載入課程，請稍後再試。');

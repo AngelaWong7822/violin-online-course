@@ -5,6 +5,7 @@ import { mountLayout, esc, formatHKD, toast } from './layout.js';
 import { requireUser, supabaseConfigured } from './auth.js';
 import { getClient } from './supabase.js';
 import { CATEGORIES, STATUS_LABELS } from './shop-data.js';
+import { studentsTab, videosTab } from './admin-students.js';
 
 mountLayout();
 const root = document.getElementById('page-root');
@@ -28,21 +29,21 @@ const waLink = (num) => (num ? `https://wa.me/${String(num).replace(/[^0-9]/g, '
 // ------------------------------------------------------------------
 // Layout: tabs
 // ------------------------------------------------------------------
-const TABS = { orders: '訂單', products: '貨品', settings: '商店設定' };
+const TABS = { orders: '訂單', products: '貨品', settings: '商店設定', students: '學生', videos: '課堂影片' };
 
 function shell(newCount) {
   const current = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'orders';
   root.innerHTML = `
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="font-serif text-3xl font-bold">樂器商店管理</h1>
+        <h1 class="font-serif text-3xl font-bold">管理</h1>
         <p class="mt-1 text-sm text-muted">只限管理員使用。</p>
       </div>
       <a href="shop.html" class="btn-outline" target="_blank" rel="noopener">查看商店 ↗</a>
     </div>
-    <nav class="mt-6 flex gap-2 border-b border-line" aria-label="管理分頁">
+    <nav class="mt-6 flex gap-1 overflow-x-auto border-b border-line sm:gap-2" aria-label="管理分頁">
       ${Object.entries(TABS).map(([key, label]) => `
-        <a href="#${key}" class="-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-[15px] no-underline ${key === current ? 'border-gold-dark font-bold text-ink' : 'border-transparent text-muted hover:text-ink'}">
+        <a href="#${key}" class="-mb-px flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 sm:px-4 text-[15px] no-underline ${key === current ? 'border-gold-dark font-bold text-ink' : 'border-transparent text-muted hover:text-ink'}">
           ${label}${key === 'orders' && newCount ? `<span class="rounded-full bg-[#C0462B] px-2 py-0.5 text-xs font-bold text-white">${newCount}</span>` : ''}
         </a>`).join('')}
     </nav>
@@ -61,6 +62,8 @@ async function show() {
   try {
     if (current === 'orders') await ordersTab(tab);
     else if (current === 'products') await productsTab(tab);
+    else if (current === 'students') await studentsTab(tab, sb, show);
+    else if (current === 'videos') await videosTab(tab, sb, show);
     else await settingsTab(tab);
   } catch (err) {
     console.error(err);

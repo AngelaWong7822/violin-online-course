@@ -3,8 +3,8 @@
 export const CONFIG = {
   supabaseUrl: 'https://nbbkgqzrlngrxiwqqfzu.supabase.co',
   supabaseAnonKey: 'sb_publishable_7Fn2XKQbfp3ylFkTzlySNg_KfA2023h', // publishable key (public)
-  whatsappUrl: '',      // e.g. https://wa.me/852XXXXXXXX
-  contactEmail: '',     // shown on the policy pages
+  whatsappUrl: 'https://wa.me/85295179962',
+  contactEmail: 'tomleeviolin@gmail.com', // shown on the policy pages
   youtubeUrl: 'https://www.youtube.com/@Tomleeviolin',
   instagramUrl: '',
 };

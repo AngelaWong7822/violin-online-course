@@ -165,7 +165,13 @@ function render() {
 
         ${points ? `
         <section aria-labelledby="points-title" class="flex flex-col gap-4">
-          <h2 id="points-title" class="font-serif text-xl font-bold">本堂練習重點</h2>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="points-title" class="font-serif text-xl font-bold">本堂練習重點</h2>
+            ${open ? `<div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <a href="points.html?c=${encodeURIComponent(course.slug)}&l=${lesson.number}" target="_blank" rel="noopener">⬇ 下載本堂 PDF</a>
+              ${enrolment ? `<a href="points.html?c=${encodeURIComponent(course.slug)}" target="_blank" rel="noopener">⬇ 全課程 PDF</a>` : ''}
+            </div>` : ''}
+          </div>
           <ul class="flex flex-col gap-3">${points}</ul>
         </section>` : ''}
 

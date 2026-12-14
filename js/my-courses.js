@@ -45,6 +45,7 @@ function enrolledCard(e) {
           ${expired ? `觀看期已於 ${formatDate(e.expires_at)} 屆滿` : `觀看期至 ${formatDate(e.expires_at)}`}
         </p>
         ${numbers.length ? `<div class="mt-3 max-w-sm">${progressBar(done, numbers.length)}</div>` : ''}
+        ${expired ? '' : `<a href="points.html?c=${encodeURIComponent(c.slug)}" target="_blank" rel="noopener" class="mt-3 inline-block text-sm">⬇ 下載練習重點 PDF</a>`}
       </div>
       ${expired
         ? `<a href="course.html?c=${encodeURIComponent(c.slug)}" class="btn-outline shrink-0">查看課程</a>`

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>練習重點 | Tom's Violin Studio 網上學堂</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css">
+  <style>
+    @page { size: A4; margin: 14mm 14mm 16mm; }
+    body { background: #F4EFE4; }
+    .sheet { background: #fff; max-width: 210mm; margin: 0 auto; padding: 14mm; box-shadow: 0 4px 24px rgba(0,0,0,.08); }
+    .lesson-block { break-inside: avoid; page-break-inside: avoid; }
+    .days td { width: 14.28%; }
+    @media print {
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      .sheet { box-shadow: none; padding: 0; max-width: none; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+  <script type="module" src="js/points.js"></script>
+</head>
+<body class="text-ink">
+  <div class="no-print sticky top-0 z-10 border-b border-line bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <a id="back-link" href="my-courses.html" class="text-sm no-underline">‹ 返回</a>
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-[13px] text-muted">在列印視窗的「目的地」選擇「另存為 PDF」即可下載</span>
+        <button type="button" id="print-btn" class="btn-primary" disabled>下載 PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="main" class="px-3 py-6 sm:py-10 print:p-0">
+    <div id="page-root" class="sheet" aria-live="polite">
+      <div class="py-24 text-center text-muted">載入中…</div>
+    </div>
+  </main>
+</body>
+</html>

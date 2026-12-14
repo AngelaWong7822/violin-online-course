@@ -3,6 +3,7 @@ import { getCourse } from './data.js';
 import { mountLayout, applyConfigLinks, esc, formatHKD, icons, showError, toast } from './layout.js';
 import { myEnrollment, startCheckout } from './checkout.js';
 import { loadProgress, resumeLesson, countCompleted, progressBar } from './progress.js';
+import { setUpNotifyButtons } from './waitlist.js';
 
 const PAYMENT_METHODS = '信用卡 · Apple Pay · Google Pay · Alipay · WeChat Pay';
 
@@ -14,7 +15,7 @@ function hero(c) {
     ? `<a href="${c.free_lessons > 0 ? `lesson.html?c=${encodeURIComponent(c.slug)}&l=1` : '#price'}" class="btn-primary w-full sm:w-auto">${c.free_lessons > 0 ? `免費試看${freeRange(c.free_lessons)}` : '立即報讀'}</a>
        <a href="#outline" class="text-center text-[15px] font-medium">查看課程大綱</a>`
     : `<span class="tag bg-[#EFE9DC] px-3 py-1 text-sm text-[#4A4136]">即將推出</span>
-       <button type="button" class="btn-outline" data-soon="推出通知">推出時通知我</button>`;
+       <button type="button" class="btn-outline" data-notify data-course="${esc(c.id)}" data-slug="${esc(c.slug)}">推出時通知我</button>`;
   return `
   <section class="bg-cream">
     <div class="container-page flex flex-wrap items-center gap-10 py-10 sm:py-16 lg:gap-14">
@@ -80,7 +81,7 @@ function pricing(c) {
   const bullets = [
     c.free_lessons > 0 && `${freeRange(c.free_lessons)}免費試看，註冊即可觀看`,
     `付款後 ${c.access_months} 個月內無限次觀看`,
-    '每堂附練習重點 PDF',
+    '每堂附練習重點 PDF，方便列印跟進每日練習',
   ].filter(Boolean);
   const after = c.after_steps.length
     ? `<div class="flex min-w-0 flex-[1_1_22rem] flex-col gap-4">
@@ -166,7 +167,8 @@ async function showEnrolled(course, enrolment) {
       <div class="font-serif text-2xl font-bold sm:text-3xl">${esc(course.title)}</div>
       <div class="text-[15px] text-[#EFE7D6]">觀看期至 ${formatDate(enrolment.expires_at)}</div>
       <div class="rounded-xl bg-ivory/95 px-4 py-3 text-ink">${progressBar(countCompleted(mine, numbers), numbers.length)}</div>
-      <a href="${href}" class="btn-primary mt-2 self-stretch sm:self-start">${label}</a>`;
+      <a href="${href}" class="btn-primary mt-2 self-stretch sm:self-start">${label}</a>
+      <a href="points.html?c=${encodeURIComponent(course.slug)}" target="_blank" rel="noopener" class="text-sm text-ivory/90">⬇ 下載全課程練習重點 PDF</a>`;
   }
 }
 
@@ -233,6 +235,7 @@ async function main() {
     const target = location.hash && document.getElementById(location.hash.slice(1));
     if (target) target.scrollIntoView({ behavior: 'instant' });
     if (course.status === 'published' && course.price_hkd != null) setUpEnrol(course);
+    if (course.status === 'coming_soon') setUpNotifyButtons(root);
   } catch (err) {
     console.error(err);
     showError(root, '暫時未能載入課程，請稍後再試。');
